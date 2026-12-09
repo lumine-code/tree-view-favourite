@@ -52,7 +52,7 @@
     }
   ],
   "context-menu": {
-    ".tree-view .full-menu .entry:not(.tree-view-special-entry):not(.tree-view-special-root)": [
+    ".tree-view .full-menu .entry:not(.project-root):not(.tree-view-special-entry):not(.tree-view-special-root)": [
       {
         "type": "separator"
       },
@@ -76,7 +76,7 @@
         "type": "separator"
       }
     ],
-    ".tree-view .multi-select:not(.special-select)": [
+    ".tree-view .multi-select:not(.special-select):not(.all-roots-selected)": [
       {
         "type": "separator"
       },

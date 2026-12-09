@@ -9,8 +9,8 @@ Favourites persist globally across projects.
 - **Global favourites**: favourite paths are stored in `~/.lumine/favourite.json` and persist across sessions.
 - **Named groups**: organize favourites into multiple groups (e.g. Favourite, Prototypes, Configs). Each group appears as a separate root section in the tree view.
 - **Folders open in place**: a favourite folder expands like a project folder, so its contents are browsable without leaving the section.
-- **Project filtering**: only favourites within the current project's directories are shown.
-- **Context menu**: right-click any file or folder to add it to favourites. Right-click a favourite to remove it.
+- **Project filtering**: favourites appear within the current project's directories, excluding the project roots themselves.
+- **Context menu**: right-click a file or subfolder to add it to favourites. Right-click a favourite to remove it.
 - **Drag and drop**: drop entries onto a section header to add them to that group, or onto another group's header to move them there.
 - **Toggle visibility**: show or hide all group sections with the `tree-view-favourite:toggle` command.
 - **External changes**: the favourite file is watched, so edits from other windows or editors are picked up automatically.
