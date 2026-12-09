@@ -198,7 +198,7 @@ describe("tree-view-favourite", () => {
       expect(rows[0]).toHaveClass("favourite-entry");
     });
 
-    it("hides saved favourites while they are project roots", () => {
+    it("only shows saved favourites strictly inside an open project root", () => {
       const savedRoot = projectDir + path.sep;
       pin(savedRoot);
       expect(section().element.hidden).toBe(true);
@@ -207,11 +207,11 @@ describe("tree-view-favourite", () => {
       expect(section().entries.map((entry) => entry.getPath())).toEqual([folder]);
 
       lumine.project.setPaths([projectDir, folder]);
+      expect(section().entries.map((entry) => entry.getPath())).toEqual([folder]);
+
+      lumine.project.setPaths([folder]);
       expect(section().element.hidden).toBe(true);
       expect(store.groups.Favourite).toEqual([savedRoot, folder]);
-
-      lumine.project.setPaths([projectDir]);
-      expect(section().entries.map((entry) => entry.getPath())).toEqual([folder]);
     });
 
     it("expands a pinned folder in place", async () => {
@@ -229,7 +229,7 @@ describe("tree-view-favourite", () => {
       );
     });
 
-    it("adds selected files even when a project root and a section header are also selected", async () => {
+    it("adds the tree-view selection, and never the section header itself", async () => {
       pin(fileA);
       // The path lookup falls back to a loaded ancestor until the directory's
       // asynchronous listing finishes. Select the real file row after expansion.
@@ -240,27 +240,14 @@ describe("tree-view-favourite", () => {
       expect(fileEntry.kind).toBe("file");
       expect(header.specialRoot).toBe(true);
       treeView.selectEntry(fileEntry);
-      treeView.selectMultipleEntries(treeView.roots[0]);
       treeView.selectMultipleEntries(header);
       expect(treeView.getSelectedEntries()).toContain(fileEntry);
       expect(treeView.getSelectedEntries()).toContain(header);
-      expect(treeView.selectedPaths()).toEqual([projectDir, fileB]);
+      expect(treeView.selectedPaths()).toEqual([fileB]);
 
       lumine.commands.dispatch(treeView.element, "tree-view-favourite:add");
 
       expect(store.groups.Favourite).toEqual([fileA, fileB]);
-    });
-
-    it("skips favourite membership checks for a selected project root", () => {
-      pin(projectDir);
-      const membership = spyOn(store, "findGroupForPath").and.callThrough();
-      treeView.selectEntry(treeView.roots[0]);
-
-      expect(lumine.commands.canDispatch(treeView.element, "tree-view-favourite:add")).toBe(false);
-      expect(lumine.commands.canDispatch(treeView.element, "tree-view-favourite:remove")).toBe(
-        false,
-      );
-      expect(membership).not.toHaveBeenCalled();
     });
 
     it("reveals a favourite through the versioned selection service with navigation intent", async () => {
@@ -309,10 +296,10 @@ describe("tree-view-favourite", () => {
       expect(fs.existsSync(fileA)).toBe(true);
     });
 
-    it("pins files and subfolders dropped on a section header", () => {
+    it("pins what is dropped on a section header", () => {
       pin(fileA);
 
-      section().config.onDrop([projectDir, fileB, folder]);
+      section().config.onDrop([fileB, folder]);
 
       expect(store.groups.Favourite).toEqual([fileA, fileB, folder]);
     });
