@@ -270,15 +270,9 @@ describe("tree-view-favourite", () => {
       const revealPath = t.mock.method(service, "revealPath");
       const reveal = t.mock.method(lumine.scrollbars, "reveal", () => {});
       await mainModule.revealSelected();
-      assert.deepEqual(
-        revealPath.mock.calls.map((call) => call.arguments),
-        [[fileA, { navigation: true }]],
-      );
+      assert.deepEqual(globalThis.callArgs(revealPath), [[fileA, { navigation: true }]]);
       assert.deepEqual(treeView.selectedPaths(), [fileA]);
-      assert.deepEqual(
-        reveal.mock.calls.map((call) => call.arguments),
-        [[treeView.scroller]],
-      );
+      assert.deepEqual(globalThis.callArgs(reveal), [[treeView.scroller]]);
     });
 
     it("leaves favourites unchanged when only a section header is selected", () => {
