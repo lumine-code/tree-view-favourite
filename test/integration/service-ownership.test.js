@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -16,7 +18,7 @@ describe("favourite tree service ownership", () => {
   }
 
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.views.getView(lumine.workspace));
+    globalThis.attachToDOM(lumine.views.getView(lumine.workspace));
     directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "favourite-owner-")));
     file = path.join(directory, "pinned.txt");
     fs.writeFileSync(file, "pin");
@@ -51,12 +53,12 @@ describe("favourite tree service ownership", () => {
     const second = provide("tree-view.roots", api);
     const rendered = section();
     first.dispose();
-    expect(main.rootsApi).toBe(api);
-    expect(section()).toBe(rendered);
-    expect(section()?.entries[0].getPath()).toBe(file);
+    assert.equal(main.rootsApi, api);
+    assert.equal(section(), rendered);
+    assert.equal(section()?.entries[0].getPath(), file);
     second.dispose();
     // The package-provided roots service is still connected and becomes current again.
-    expect(section()?.entries[0].getPath()).toBe(file);
+    assert.equal(section()?.entries[0].getPath(), file);
   });
 
   it("keeps a shared selection service usable after the first edge is withdrawn", () => {
@@ -65,8 +67,8 @@ describe("favourite tree service ownership", () => {
     provide("tree-view.selection", api);
     tree.selectEntry(section().entries[0]);
     first.dispose();
-    expect(main.treeView).toBe(api);
-    expect(main.selectedPaths()).toEqual([file]);
+    assert.equal(main.treeView, api);
+    assert.deepEqual(main.selectedPaths(), [file]);
   });
 
   it("leaves the newer roots payload in place when an older distinct edge retires", () => {
@@ -75,13 +77,14 @@ describe("favourite tree service ownership", () => {
     const first = provide("tree-view.roots", older);
     const second = provide("tree-view.roots", newer);
     first.dispose();
-    expect(main.rootsApi).toBe(newer);
-    expect(section()?.entries[0].getPath()).toBe(file);
+    assert.equal(main.rootsApi, newer);
+    assert.equal(section()?.entries[0].getPath(), file);
     second.dispose();
-    expect(section()?.entries[0].getPath()).toBe(file);
-    expect(
+    assert.equal(section()?.entries[0].getPath(), file);
+    assert.equal(
       tree.specialRoots.filter((candidate) => candidate.config.name === "Ownership").length,
-    ).toBe(1);
+      1,
+    );
   });
 
   it("restores an older live roots and selection provider when the newest retires", () => {
@@ -90,14 +93,14 @@ describe("favourite tree service ownership", () => {
     provide("tree-view.roots", olderRoots);
     const newest = provide("tree-view.roots", newerRoots);
     newest.dispose();
-    expect(main.rootsApi).toBe(olderRoots);
-    expect(section()?.entries[0].getPath()).toBe(file);
+    assert.equal(main.rootsApi, olderRoots);
+    assert.equal(section()?.entries[0].getPath(), file);
     const olderSelection = treePackage.mainModule.provideTreeViewSelection();
     const newerSelection = treePackage.mainModule.provideTreeViewSelection();
     provide("tree-view.selection", olderSelection);
     const latest = provide("tree-view.selection", newerSelection);
     latest.dispose();
-    expect(main.treeView).toBe(olderSelection);
+    assert.equal(main.treeView, olderSelection);
   });
 
   it("rejects a retained roots consumer from a retired package generation", async () => {
@@ -109,11 +112,12 @@ describe("favourite tree service ownership", () => {
     main.syncRoots();
     const rendered = section();
     const lease = retired(treePackage.mainModule.provideTreeViewRoots());
-    expect(
+    assert.equal(
       tree.specialRoots.filter((candidate) => candidate.config.name === "Ownership").length,
-    ).toBe(1);
+      1,
+    );
     lease.dispose();
-    expect(section()).toBe(rendered);
+    assert.equal(section(), rendered);
   });
 
   it("restores the most recent surviving roots edge in A-B-A consumption order", () => {
@@ -122,12 +126,12 @@ describe("favourite tree service ownership", () => {
     provide("tree-view.roots", a);
     const middle = provide("tree-view.roots", b);
     const latest = provide("tree-view.roots", a);
-    expect(main.rootsApi).toBe(a);
+    assert.equal(main.rootsApi, a);
     latest.dispose();
-    expect(main.rootsApi).toBe(b);
-    expect(section()?.entries[0].getPath()).toBe(file);
+    assert.equal(main.rootsApi, b);
+    assert.equal(section()?.entries[0].getPath(), file);
     middle.dispose();
-    expect(main.rootsApi).toBe(a);
+    assert.equal(main.rootsApi, a);
   });
 
   it("restores the most recent surviving selection edge in A-B-A consumption order", () => {
@@ -136,10 +140,10 @@ describe("favourite tree service ownership", () => {
     provide("tree-view.selection", a);
     const middle = provide("tree-view.selection", b);
     const latest = provide("tree-view.selection", a);
-    expect(main.treeView).toBe(a);
+    assert.equal(main.treeView, a);
     latest.dispose();
-    expect(main.treeView).toBe(b);
+    assert.equal(main.treeView, b);
     middle.dispose();
-    expect(main.treeView).toBe(a);
+    assert.equal(main.treeView, a);
   });
 });

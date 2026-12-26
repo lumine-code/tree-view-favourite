@@ -32,7 +32,7 @@ jobs:
         run: npm run format:check
 
   integration:
-    # Run the Jasmine spec suite inside a real Lumine build; the specs exercise
+    # Run the Node integration suite inside a real Lumine build; the specs exercise
     # the editor runtime (text editors, modal panels, and command dispatch).
     name: Lumine integration specs on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -45,7 +45,6 @@ jobs:
       run:
         shell: bash
     env:
-      LUMINE_JASMINE_REPORTER: list
       LUMINE_DISABLE_SHELLING_OUT_FOR_ENVIRONMENT: "true"
       LUMINE_HOME: ${{ github.workspace }}/tree-view-favourite-spec-home
       XDG_CONFIG_HOME: ${{ github.workspace }}/tree-view-favourite-spec-home
@@ -94,12 +93,12 @@ jobs:
       - name: Install spec dependency packages
         working-directory: lumine
         run: node script/install-spec-packages.js --package ../tree-view-favourite --home "$RUNNER_TEMP/lumine-home" --github-env "$GITHUB_ENV"
-      - name: Run the Jasmine spec suite
+      - name: Run the Node integration suite
         working-directory: lumine
         timeout-minutes: 20
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            xvfb-run --auto-servernum npm start -- --test ../tree-view-favourite/spec
+            xvfb-run --auto-servernum node script/test-renderer.js ../tree-view-favourite/test/integration
           else
-            npm start -- --test ../tree-view-favourite/spec
+            node script/test-renderer.js ../tree-view-favourite/test/integration
           fi

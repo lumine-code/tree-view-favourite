@@ -1,13 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-
-// `conditionPromise` is the harness global every suite in the ecosystem
-// shares. The hand-rolled waiter this replaced deadlined on `Date.now()`,
-// which the runner freezes at 0 — so its timeout never fired and a condition
-// that never came hung until Jasmine's 120s ceiling instead of failing with
-// the reason.
-const waitFor = (predicate, description) => conditionPromise(predicate, description);
 
 describe("tree-view-favourite", () => {
   let workspaceElement, mainModule, store, treeView;
@@ -18,7 +13,7 @@ describe("tree-view-favourite", () => {
   // changes it was meant to pin.
   beforeEach(async () => {
     workspaceElement = lumine.views.getView(lumine.workspace);
-    jasmine.attachToDOM(workspaceElement);
+    globalThis.attachToDOM(workspaceElement);
 
     projectDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "tree-view-favourite-")));
     fileA = path.join(projectDir, "a.js");
@@ -69,40 +64,40 @@ describe("tree-view-favourite", () => {
     const workspaceCommands = lumine.commands
       .findCommands({ target: workspaceElement })
       .map((command) => command.name);
-    expect(workspaceCommands).toContain("tree-view-favourite:edit");
-    expect(workspaceCommands).toContain("tree-view-favourite:toggle");
+    assert.ok(workspaceCommands.includes("tree-view-favourite:edit"));
+    assert.ok(workspaceCommands.includes("tree-view-favourite:toggle"));
 
     const treeCommands = lumine.commands
       .findCommands({ target: treeView.element })
       .map((command) => command.name);
-    expect(treeCommands).toContain("tree-view-favourite:add");
-    expect(treeCommands).toContain("tree-view-favourite:remove");
-    expect(treeCommands).toContain("tree-view-favourite:reveal");
+    assert.ok(treeCommands.includes("tree-view-favourite:add"));
+    assert.ok(treeCommands.includes("tree-view-favourite:remove"));
+    assert.ok(treeCommands.includes("tree-view-favourite:reveal"));
   });
 
   describe("the favourite store", () => {
     for (const name of ["constructor", "toString", "__proto__"]) {
       it(`adds, persists, reloads and removes the literal group ${name}`, () => {
-        expect(store.getFilteredEntries(name)).toEqual([]);
-        expect(store.removeEntry(name, fileA)).toBe(false);
-        expect(store.addEntry(name, fileA)).toBe(true);
-        expect(store.addEntry(name, fileA)).toBe(false);
-        expect(store.findGroupForPath(fileA)).toBe(name);
-        expect(store.getFilteredEntries(name)).toEqual([fileA]);
+        assert.deepEqual(store.getFilteredEntries(name), []);
+        assert.equal(store.removeEntry(name, fileA), false);
+        assert.equal(store.addEntry(name, fileA), true);
+        assert.equal(store.addEntry(name, fileA), false);
+        assert.equal(store.findGroupForPath(fileA), name);
+        assert.deepEqual(store.getFilteredEntries(name), [fileA]);
         store.save();
 
         const data = JSON.parse(fs.readFileSync(store.filePath, "utf8"));
-        expect(Object.hasOwn(data, name)).toBe(true);
-        expect(data[name]).toEqual([fileA]);
+        assert.equal(Object.hasOwn(data, name), true);
+        assert.deepEqual(data[name], [fileA]);
         store.load();
-        expect(Object.getPrototypeOf(store.groups)).toBeNull();
-        expect(store.getGroupNames()).toEqual([name]);
-        expect(store.groups[name]).toEqual([fileA]);
-        expect(store.removeEntry(name, fileA)).toBe(true);
-        expect(store.removeEntry(name, fileA)).toBe(false);
+        assert.equal(Object.getPrototypeOf(store.groups), null);
+        assert.deepEqual(store.getGroupNames(), [name]);
+        assert.deepEqual(store.groups[name], [fileA]);
+        assert.equal(store.removeEntry(name, fileA), true);
+        assert.equal(store.removeEntry(name, fileA), false);
         store.save();
         store.load();
-        expect(store.getGroupNames()).toEqual([]);
+        assert.deepEqual(store.getGroupNames(), []);
       });
     }
 
@@ -117,14 +112,14 @@ describe("tree-view-favourite", () => {
       );
       store.load();
 
-      expect(Object.getPrototypeOf(store.groups)).toBeNull();
-      expect(store.getGroupNames()).toEqual(["__proto__", "constructor", "toString"]);
-      expect(store.groups.__proto__).toEqual([fileA]);
-      expect(store.findGroupForPath(fileA)).toBe("__proto__");
-      expect(store.findGroupForPath(fileB)).toBe("constructor");
-      expect(store.findGroupForPath(folder)).toBe("toString");
+      assert.equal(Object.getPrototypeOf(store.groups), null);
+      assert.deepEqual(store.getGroupNames(), ["__proto__", "constructor", "toString"]);
+      assert.deepEqual(store.groups.__proto__, [fileA]);
+      assert.equal(store.findGroupForPath(fileA), "__proto__");
+      assert.equal(store.findGroupForPath(fileB), "constructor");
+      assert.equal(store.findGroupForPath(folder), "toString");
       store.save();
-      expect(Object.keys(JSON.parse(fs.readFileSync(store.filePath, "utf8")))).toEqual([
+      assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(store.filePath, "utf8"))), [
         "__proto__",
         "constructor",
         "toString",
@@ -132,20 +127,20 @@ describe("tree-view-favourite", () => {
     });
 
     it("persists groups to favourite.json in the config directory", () => {
-      expect(store.filePath).toBe(path.join(lumine.getConfigDirPath(), "favourite.json"));
+      assert.equal(store.filePath, path.join(lumine.getConfigDirPath(), "favourite.json"));
       pin(fileA);
 
       const data = JSON.parse(fs.readFileSync(store.filePath, "utf8"));
-      expect(data.Favourite).toEqual([fileA]);
+      assert.deepEqual(data.Favourite, [fileA]);
     });
 
     it("deduplicates entries and deletes empty groups", () => {
-      expect(store.addEntry("Favourite", fileA)).toBe(true);
-      expect(store.addEntry("Favourite", fileA)).toBe(false);
-      expect(store.groups.Favourite).toEqual([fileA]);
+      assert.equal(store.addEntry("Favourite", fileA), true);
+      assert.equal(store.addEntry("Favourite", fileA), false);
+      assert.deepEqual(store.groups.Favourite, [fileA]);
 
-      expect(store.removeEntry("Favourite", fileA)).toBe(true);
-      expect(store.getGroupNames()).toEqual([]);
+      assert.equal(store.removeEntry("Favourite", fileA), true);
+      assert.deepEqual(store.getGroupNames(), []);
     });
 
     it("filters entries to the current project paths", () => {
@@ -153,18 +148,18 @@ describe("tree-view-favourite", () => {
       store.addEntry("Favourite", fileA);
       store.addEntry("Favourite", foreign);
 
-      expect(store.getFilteredEntries("Favourite")).toEqual([fileA]);
+      assert.deepEqual(store.getFilteredEntries("Favourite"), [fileA]);
     });
 
-    it("keeps what it has when the file is mid-edit rather than reading it as empty", () => {
-      spyOn(lumine.notifications, "addWarning");
+    it("keeps what it has when the file is mid-edit rather than reading it as empty", (t) => {
+      t.mock.method(lumine.notifications, "addWarning", () => {});
       store.addEntry("Favourite", fileA);
-      spyOn(store, "contentsOnDisk").and.returnValue('{ "Favourite": [');
+      t.mock.method(store, "contentsOnDisk", () => '{ "Favourite": [');
 
       store.load();
 
-      expect(store.groups.Favourite).toEqual([fileA]);
-      expect(lumine.notifications.addWarning).toHaveBeenCalled();
+      assert.deepEqual(store.groups.Favourite, [fileA]);
+      assert.ok(lumine.notifications.addWarning.mock.callCount() > 0);
     });
 
     it("gives two groups that kebab alike distinct class names", () => {
@@ -172,7 +167,7 @@ describe("tree-view-favourite", () => {
       pin(fileB, "configs!");
 
       const classNames = Array.from(mainModule.classNames.values());
-      expect(classNames).toEqual(["configs", "configs-2"]);
+      assert.deepEqual(classNames, ["configs", "configs-2"]);
     });
   });
 
@@ -180,51 +175,58 @@ describe("tree-view-favourite", () => {
     it("uses a prototype-named default group and removes its rendered section", () => {
       lumine.config.set("tree-view-favourite.defaultGroup", "__proto__");
       mainModule.addPaths([fileA]);
-      expect(section("__proto__").entries[0].getPath()).toBe(fileA);
-      expect(mainModule.rootHandles.has("__proto__")).toBe(true);
+      assert.equal(section("__proto__").entries[0].getPath(), fileA);
+      assert.equal(mainModule.rootHandles.has("__proto__"), true);
 
       mainModule.removePaths([fileA]);
-      expect(mainModule.rootHandles.has("__proto__")).toBe(false);
-      expect(section("__proto__")).toBeUndefined();
-      expect(JSON.parse(fs.readFileSync(store.filePath, "utf8"))).toEqual({});
+      assert.equal(mainModule.rootHandles.has("__proto__"), false);
+      assert.equal(section("__proto__"), undefined);
+      assert.deepEqual(JSON.parse(fs.readFileSync(store.filePath, "utf8")), {});
     });
 
     it("registers a section for each group and renders its rows", () => {
       pin(fileA);
 
       const rows = section().element.querySelectorAll(".tree-view-special-entry");
-      expect(rows.length).toBe(1);
-      expect(rows[0].getPath()).toBe(fileA);
-      expect(rows[0]).toHaveClass("favourite-entry");
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].getPath(), fileA);
+      assert.ok(rows[0].classList.contains("favourite-entry"));
     });
 
     it("only shows saved favourites strictly inside an open project root", () => {
       const savedRoot = projectDir + path.sep;
       pin(savedRoot);
-      expect(section().element.hidden).toBe(true);
+      assert.equal(section().element.hidden, true);
 
       pin(folder);
-      expect(section().entries.map((entry) => entry.getPath())).toEqual([folder]);
+      assert.deepEqual(
+        section().entries.map((entry) => entry.getPath()),
+        [folder],
+      );
 
       lumine.project.setPaths([projectDir, folder]);
-      expect(section().entries.map((entry) => entry.getPath())).toEqual([folder]);
+      assert.deepEqual(
+        section().entries.map((entry) => entry.getPath()),
+        [folder],
+      );
 
       lumine.project.setPaths([folder]);
-      expect(section().element.hidden).toBe(true);
-      expect(store.groups.Favourite).toEqual([savedRoot, folder]);
+      assert.equal(section().element.hidden, true);
+      assert.deepEqual(store.groups.Favourite, [savedRoot, folder]);
     });
 
     it("expands a pinned folder in place", async () => {
       pin(folder);
       const pinned = section().entries[0];
-      expect(pinned.kind).toBe("directory");
+      assert.equal(pinned.kind, "directory");
 
       await pinned.expand();
       treeView.rebuildVisibleRows();
 
       const names = pinned.children.map((child) => child.name);
-      expect(names).toEqual(["inner.js"]);
-      expect(treeView.elementForTreeEntry(pinned.children[0]).parentElement).toBe(
+      assert.deepEqual(names, ["inner.js"]);
+      assert.equal(
+        treeView.elementForTreeEntry(pinned.children[0]).parentElement,
         section().element,
       );
     });
@@ -236,25 +238,25 @@ describe("tree-view-favourite", () => {
       await treeView.roots[0].expand();
       const fileEntry = treeView.treeEntryForPath(fileB);
       const header = section().root;
-      expect(fileEntry.getPath()).toBe(fileB);
-      expect(fileEntry.kind).toBe("file");
-      expect(header.specialRoot).toBe(true);
+      assert.equal(fileEntry.getPath(), fileB);
+      assert.equal(fileEntry.kind, "file");
+      assert.equal(header.specialRoot, true);
       treeView.selectEntry(fileEntry);
       treeView.selectMultipleEntries(header);
-      expect(treeView.getSelectedEntries()).toContain(fileEntry);
-      expect(treeView.getSelectedEntries()).toContain(header);
-      expect(treeView.selectedPaths()).toEqual([fileB]);
+      assert.ok(treeView.getSelectedEntries().includes(fileEntry));
+      assert.ok(treeView.getSelectedEntries().includes(header));
+      assert.deepEqual(treeView.selectedPaths(), [fileB]);
 
       lumine.commands.dispatch(treeView.element, "tree-view-favourite:add");
 
-      expect(store.groups.Favourite).toEqual([fileA, fileB]);
+      assert.deepEqual(store.groups.Favourite, [fileA, fileB]);
     });
 
-    it("reveals a favourite through the versioned selection service with navigation intent", async () => {
+    it("reveals a favourite through the versioned selection service with navigation intent", async (t) => {
       pin(fileA);
       treeView.selectEntry(section().entries[0]);
       const provider = lumine.packages.getActivePackage("tree-view");
-      expect(provider.mainModule.getTreeViewInstance()).toBe(treeView);
+      assert.equal(provider.mainModule.getTreeViewInstance(), treeView);
       console.log(
         "TREE_SELECTION_PROVIDER=" +
           JSON.stringify({
@@ -265,35 +267,41 @@ describe("tree-view-favourite", () => {
           }),
       );
       const service = mainModule.treeView;
-      const revealPath = spyOn(service, "revealPath").and.callThrough();
-      const reveal = spyOn(lumine.scrollbars, "reveal");
+      const revealPath = t.mock.method(service, "revealPath");
+      const reveal = t.mock.method(lumine.scrollbars, "reveal", () => {});
       await mainModule.revealSelected();
-      expect(revealPath).toHaveBeenCalledOnceWith(fileA, { navigation: true });
-      expect(treeView.selectedPaths()).toEqual([fileA]);
-      expect(reveal).toHaveBeenCalledOnceWith(treeView.scroller);
+      assert.deepEqual(
+        revealPath.mock.calls.map((call) => call.arguments),
+        [[fileA, { navigation: true }]],
+      );
+      assert.deepEqual(treeView.selectedPaths(), [fileA]);
+      assert.deepEqual(
+        reveal.mock.calls.map((call) => call.arguments),
+        [[treeView.scroller]],
+      );
     });
 
     it("leaves favourites unchanged when only a section header is selected", () => {
       pin(fileA);
       const header = section().root;
       treeView.selectEntry(header);
-      expect(treeView.getSelectedEntries()).toEqual([header]);
-      expect(treeView.selectedPaths()).toEqual([]);
+      assert.deepEqual(treeView.getSelectedEntries(), [header]);
+      assert.deepEqual(treeView.selectedPaths(), []);
 
       lumine.commands.dispatch(treeView.element, "tree-view-favourite:add");
 
-      expect(store.groups.Favourite).toEqual([fileA]);
+      assert.deepEqual(store.groups.Favourite, [fileA]);
     });
 
-    it("unpins rather than deletes when tree-view:remove reaches a pinned row", async () => {
+    it("unpins rather than deletes when tree-view:remove reaches a pinned row", async (t) => {
       pin(fileA);
-      spyOn(treeView, "hasFocus").and.returnValue(true);
+      t.mock.method(treeView, "hasFocus", () => true);
       treeView.selectEntry(section().entries[0]);
 
       await treeView.removeSelectedEntries();
 
-      expect(store.getGroupNames()).toEqual([]);
-      expect(fs.existsSync(fileA)).toBe(true);
+      assert.deepEqual(store.getGroupNames(), []);
+      assert.equal(fs.existsSync(fileA), true);
     });
 
     it("pins what is dropped on a section header", () => {
@@ -301,7 +309,7 @@ describe("tree-view-favourite", () => {
 
       section().config.onDrop([fileB, folder]);
 
-      expect(store.groups.Favourite).toEqual([fileA, fileB, folder]);
+      assert.deepEqual(store.groups.Favourite, [fileA, fileB, folder]);
     });
 
     it("moves a favourite dropped on another group's header", () => {
@@ -310,8 +318,8 @@ describe("tree-view-favourite", () => {
 
       section("Extras").config.onDrop([fileA]);
 
-      expect(store.groups.Favourite).toBeUndefined();
-      expect(store.groups.Extras).toEqual([fileB, fileA]);
+      assert.equal(store.groups.Favourite, undefined);
+      assert.deepEqual(store.groups.Extras, [fileB, fileA]);
     });
 
     it("falls back to a usable group name when the setting is blank", () => {
@@ -319,7 +327,7 @@ describe("tree-view-favourite", () => {
 
       mainModule.addPaths([fileA]);
 
-      expect(store.groups.Favourite).toEqual([fileA]);
+      assert.deepEqual(store.groups.Favourite, [fileA]);
       lumine.config.unset("tree-view-favourite.defaultGroup");
     });
 
@@ -329,8 +337,8 @@ describe("tree-view-favourite", () => {
 
       lumine.commands.dispatch(treeView.element, "tree-view-favourite:remove");
 
-      expect(store.getGroupNames()).toEqual([]);
-      expect(treeView.specialRoots.length).toBe(0);
+      assert.deepEqual(store.getGroupNames(), []);
+      assert.equal(treeView.specialRoots.length, 0);
     });
 
     it("reveals the project copy of a pinned path", async () => {
@@ -338,38 +346,38 @@ describe("tree-view-favourite", () => {
       treeView.selectEntry(section().entries[0]);
 
       await lumine.commands.dispatch(treeView.element, "tree-view-favourite:reveal");
-      await waitFor(
+      await conditionPromise(
         () => treeView.selectedEntry()?.section == null,
         "the selection to leave the section",
       );
 
-      expect(treeView.selectedEntry().getPath()).toBe(folder);
-      expect(treeView.selectedEntry().section).toBeNull();
+      assert.equal(treeView.selectedEntry().getPath(), folder);
+      assert.equal(treeView.selectedEntry().section, null);
     });
 
     it("toggles section visibility with tree-view-favourite:toggle", () => {
       pin(fileA);
-      expect(section().element.hidden).toBe(false);
+      assert.equal(section().element.hidden, false);
 
       lumine.commands.dispatch(workspaceElement, "tree-view-favourite:toggle");
-      expect(section().element.hidden).toBe(true);
+      assert.equal(section().element.hidden, true);
 
       lumine.commands.dispatch(workspaceElement, "tree-view-favourite:toggle");
-      expect(section().element.hidden).toBe(false);
+      assert.equal(section().element.hidden, false);
     });
 
     it("drops the section when the group vanishes from the store", () => {
       pin(fileA);
       pin(fileB, "Extras");
-      expect(Array.from(mainModule.rootHandles.keys()).sort()).toEqual(["Extras", "Favourite"]);
+      assert.deepEqual(Array.from(mainModule.rootHandles.keys()).sort(), ["Extras", "Favourite"]);
       const extrasElement = section("Extras").element;
 
       store.removeEntry("Extras", fileB);
       store.save();
       mainModule.syncRoots();
 
-      expect(Array.from(mainModule.rootHandles.keys())).toEqual(["Favourite"]);
-      expect(extrasElement.parentElement).toBeNull();
+      assert.deepEqual(Array.from(mainModule.rootHandles.keys()), ["Favourite"]);
+      assert.equal(extrasElement.parentElement, null);
     });
   });
 
@@ -379,24 +387,27 @@ describe("tree-view-favourite", () => {
 
       fs.writeFileSync(store.filePath, JSON.stringify({ External: [fileB] }, null, 2));
 
-      await waitFor(
+      await conditionPromise(
         () => store.getGroupNames().includes("External"),
         "the watcher to report the external edit",
       );
-      expect(store.groups.External).toEqual([fileB]);
-      await waitFor(() => mainModule.rootHandles.has("External"), "the External section to appear");
+      assert.deepEqual(store.groups.External, [fileB]);
+      await conditionPromise(
+        () => mainModule.rootHandles.has("External"),
+        "the External section to appear",
+      );
     });
 
-    it("ignores the write it just made itself", async () => {
+    it("ignores the write it just made itself", async (t) => {
       await store.file.ready;
-      spyOn(store, "load").and.callThrough();
+      t.mock.method(store, "load");
 
       pin(fileA);
       // Give the watcher every chance to fire before concluding it did not.
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await new Promise((resolve) => requestAnimationFrame(resolve));
 
-      expect(store.load).not.toHaveBeenCalled();
+      assert.equal(store.load.mock.callCount(), 0);
     });
   });
 });
