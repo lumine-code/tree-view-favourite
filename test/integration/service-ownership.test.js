@@ -71,6 +71,66 @@ describe("favourite tree service ownership", () => {
     assert.deepEqual(main.selectedPaths(), [file]);
   });
 
+  it("shares one selection listener across overlapping registrations and releases it once", (t) => {
+    const release = t.mock.fn();
+    const service = {
+      getSelectionSnapshot: () => ({ count: 1, paths: [file] }),
+      onDidChangeSelection: t.mock.fn(() => ({ dispose: release })),
+      selectedPaths: () => [file],
+    };
+    const first = provide("tree-view.selection", service);
+    const middle = provide("tree-view.selection", { selectedPaths: () => [] });
+    const newest = provide("tree-view.selection", service);
+    assert.equal(service.onDidChangeSelection.mock.callCount(), 1);
+    first.dispose();
+    assert.equal(release.mock.callCount(), 0);
+    assert.deepEqual(main.selectedPaths(), [file]);
+    newest.dispose();
+    newest.dispose();
+    assert.equal(release.mock.callCount(), 1);
+    assert.deepEqual(main.selectedPaths(), []);
+    middle.dispose();
+  });
+
+  it("rejects a late tree selection callback without retaining its listener", async (t) => {
+    const retained = main.consumeTreeViewSelection.bind(main);
+    const old = retained({ selectedPaths: () => [] });
+    await lumine.packages.deactivatePackage("tree-view-favourite");
+    main = (await lumine.packages.activatePackage("tree-view-favourite")).mainModule;
+    const active = main.treeView;
+    const observe = t.mock.fn();
+    const late = retained({ onDidChangeSelection: observe });
+    old.dispose();
+    late.dispose();
+    assert.equal(observe.mock.callCount(), 0);
+    assert.equal(main.treeView, active);
+  });
+
+  it("releases the remaining listeners and the store if a selection listener fails to detach", (t) => {
+    const failure = new Error("Cannot disconnect the selection");
+    const detach = t.mock.fn();
+    const close = t.mock.method(main.store, "destroy");
+    const broken = main.consumeTreeViewSelection({
+      onDidChangeSelection: () => ({
+        dispose() {
+          throw failure;
+        },
+      }),
+    });
+    const healthy = main.consumeTreeViewSelection({
+      onDidChangeSelection: () => ({ dispose: detach }),
+    });
+    assert.throws(
+      () => main.deactivate(),
+      (error) => error === failure,
+    );
+    assert.equal(detach.mock.callCount(), 1);
+    assert.equal(close.mock.callCount(), 1);
+    broken.dispose();
+    healthy.dispose();
+    assert.equal(detach.mock.callCount(), 1);
+  });
+
   it("leaves the newer roots payload in place when an older distinct edge retires", () => {
     const older = treePackage.mainModule.provideTreeViewRoots();
     const newer = treePackage.mainModule.provideTreeViewRoots();
