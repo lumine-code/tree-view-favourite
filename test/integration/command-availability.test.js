@@ -99,4 +99,18 @@ describe("Favourite selection availability", () => {
     assert.equal(has("remove"), true);
     assert.equal(membership.mock.callCount(), 0);
   });
+
+  it("only refreshes command availability when a selection changes a predicate", (t) => {
+    main.store.addEntry("Work", "/selected/favourite");
+    const invalidate = t.mock.method(lumine.commands, "invalidateAvailability");
+    snapshot = { count: 1, paths: ["/selected/first"] };
+    events.emit("change");
+    snapshot = { count: 2, paths: ["/selected/first", "/selected/second"] };
+    events.emit("change");
+    assert.equal(invalidate.mock.callCount(), 1);
+    snapshot = { count: 1, paths: ["/selected/favourite"] };
+    events.emit("change");
+    assert.equal(invalidate.mock.callCount(), 2);
+    assert.equal(lumine.commands.canDispatch(target, "tree-view-favourite:remove"), true);
+  });
 });

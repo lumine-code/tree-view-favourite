@@ -143,6 +143,35 @@ describe("tree-view-favourite", () => {
       assert.deepEqual(store.getGroupNames(), []);
     });
 
+    it("indexes favourite paths once per store rather than once per selected row", (t) => {
+      for (let i = 0; i < 100; i++) store.addEntry("Work", path.join(projectDir, "pin" + i));
+      store.addEntry("Work", fileA);
+      assert.equal(store.has(fileA), true);
+      const groups = t.mock.method(store, "getGroupNames");
+      for (let i = 0; i < 512; i++)
+        assert.equal(store.has(path.join(projectDir, "row" + i)), false);
+      assert.equal(groups.mock.callCount(), 0);
+      assert.equal(store.removeEntry("Work", fileA), true);
+      assert.equal(store.has(fileA), false);
+      assert.equal(store.addEntry("Work", fileA), true);
+      assert.equal(store.has(fileA), true);
+      fs.writeFileSync(store.filePath, JSON.stringify({ Other: [fileB] }));
+      store.load();
+      assert.equal(store.has(fileA), false);
+      assert.equal(store.findGroupForPath(fileB), "Other");
+    });
+
+    it("continues to find a second spelling in a manually edited group after removal", () => {
+      const alias = projectDir + path.sep + "." + path.sep + path.basename(fileA);
+      fs.writeFileSync(store.filePath, JSON.stringify({ First: [alias], Second: [fileA] }));
+      store.load();
+      assert.equal(store.findGroupForPath(fileA), "First");
+      assert.equal(store.removeEntry("First", fileA), true);
+      assert.equal(store.findGroupForPath(alias), "Second");
+      assert.equal(store.removeEntry("Second", alias), true);
+      assert.equal(store.has(fileA), false);
+    });
+
     it("filters entries to the current project paths", () => {
       const foreign = path.join(os.tmpdir(), "unrelated", "x.js");
       store.addEntry("Favourite", fileA);
